@@ -73,17 +73,21 @@ const IGNORED_ATTACHMENTS = [
   "total_tokens_reminder",
 ] as const;
 
-const IGNORED_SYSTEM = ["away_summary", "compact_boundary", "informational", "local_command", "stop_hook_summary", "turn_duration"] as const;
+const IGNORED_SYSTEM = ["api_error", "away_summary", "compact_boundary", "informational", "local_command", "stop_hook_summary", "turn_duration"] as const;
 
 const IGNORED = [
   "agent-name",
   "api-request",
   "api-request-blob",
+  "api-request-route",
   "api-request-shape",
   "atis-latch",
   "bridge-session",
   "continued-in",
   "cost-state",
+  "data-flow-incomplete",
+  "data-flow-records",
+  "derived-from",
   "file-history-delta",
   "file-history-snapshot",
   "frame-link",

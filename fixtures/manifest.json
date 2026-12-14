@@ -5,32 +5,33 @@
     "path": "claude-code/2.1.258/00000000-0000-4000-8000-000000000001.jsonl",
     "role": "main",
     "lines": 398,
-    "truncatedFromLines": 1143,
+    "truncatedFromLines": 1145,
     "bytes": 347540
   },
   {
     "source": "claude-code",
-    "version": "2.1.325",
-    "path": "claude-code/2.1.325/00000000-0000-4000-8000-00000000018f.jsonl",
+    "version": "2.1.346",
+    "path": "claude-code/2.1.346/00000000-0000-4000-8000-00000000018f.jsonl",
     "role": "main",
-    "lines": 197,
-    "bytes": 283785
+    "lines": 276,
+    "truncatedFromLines": 1409,
+    "bytes": 347285
   },
   {
     "source": "claude-code",
-    "version": "2.1.325",
-    "path": "claude-code/2.1.325/00000000-0000-4000-8000-00000000018f/subagents/agent-fake000565.jsonl",
+    "version": "2.1.346",
+    "path": "claude-code/2.1.346/00000000-0000-4000-8000-00000000018f/subagents/agent-fake000597.jsonl",
     "role": "subagent",
-    "lines": 116,
-    "bytes": 228896
+    "lines": 23,
+    "bytes": 36039
   },
   {
     "source": "claude-code",
-    "version": "2.1.325",
-    "path": "claude-code/2.1.325/00000000-0000-4000-8000-0000000002d0.jsonl",
+    "version": "2.1.346",
+    "path": "claude-code/2.1.346/00000000-0000-4000-8000-000000000269.jsonl",
     "role": "main",
-    "lines": 57,
-    "bytes": 134744
+    "lines": 59,
+    "bytes": 140714
   },
   {
     "source": "claude-code",
@@ -42,19 +43,19 @@
   },
   {
     "source": "claude-code",
-    "version": "2.1.325",
-    "path": "claude-code/2.1.325/coverage.jsonl",
+    "version": "2.1.346",
+    "path": "claude-code/2.1.346/coverage.jsonl",
     "role": "coverage",
-    "lines": 61,
-    "bytes": 83662
+    "lines": 51,
+    "bytes": 39577
   },
   {
     "source": "claude-code",
-    "version": "2.1.325",
-    "path": "claude-code/2.1.325/coverage-intermediate.jsonl",
+    "version": "2.1.346",
+    "path": "claude-code/2.1.346/coverage-intermediate.jsonl",
     "role": "coverage",
-    "lines": 18,
-    "bytes": 12029
+    "lines": 44,
+    "bytes": 37746
   },
   {
     "source": "codex",
@@ -82,8 +83,16 @@
   },
   {
     "source": "codex",
+    "version": "0.177.4",
+    "path": "codex/0.177.4/rollout-2001-01-11T00-00-00-00000000-0000-4000-8000-00000000009c.jsonl",
+    "role": "main",
+    "lines": 74,
+    "bytes": 86929
+  },
+  {
+    "source": "codex",
     "version": "0.169.0",
-    "path": "codex/0.169.0/rollout-2001-01-11T00-00-00-00000000-0000-4000-8000-00000000009c.jsonl",
+    "path": "codex/0.169.0/rollout-2001-01-12T00-00-00-00000000-0000-4000-8000-0000000000d3.jsonl",
     "role": "main",
     "lines": 425,
     "bytes": 318619
@@ -91,7 +100,7 @@
   {
     "source": "codex",
     "version": "0.169.0",
-    "path": "codex/0.169.0/rollout-2001-01-12T00-00-00-00000000-0000-4000-8000-0000000001e9.jsonl",
+    "path": "codex/0.169.0/rollout-2001-01-13T00-00-00-00000000-0000-4000-8000-000000000220.jsonl",
     "role": "spawned",
     "lines": 148,
     "bytes": 139348
@@ -106,18 +115,18 @@
   },
   {
     "source": "codex",
-    "version": "0.169.0",
-    "path": "codex/0.169.0/coverage.jsonl",
+    "version": "0.177.4",
+    "path": "codex/0.177.4/coverage.jsonl",
     "role": "coverage",
-    "lines": 36,
-    "bytes": 30099
+    "lines": 22,
+    "bytes": 25061
   },
   {
     "source": "codex",
-    "version": "0.169.0",
-    "path": "codex/0.169.0/coverage-intermediate.jsonl",
+    "version": "0.177.4",
+    "path": "codex/0.177.4/coverage-intermediate.jsonl",
     "role": "coverage",
-    "lines": 2,
-    "bytes": 1263
+    "lines": 12,
+    "bytes": 12894
   }
 ]
