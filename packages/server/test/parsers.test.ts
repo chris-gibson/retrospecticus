@@ -194,6 +194,13 @@ describe("claude-code parser", () => {
     expect(messagesOf([result]).map((m) => m.text)).toEqual(["what is this?\n[image]"]);
   });
 
+  test("an attached document becomes a placeholder, so the prompt's text is still indexed", () => {
+    const pdf = { type: "document", source: { type: "base64", media_type: "application/pdf", data: "JVBERi0=" } };
+    const result = parse(claudeUser([pdf, { type: "text", text: "summarise this" }]));
+    expect(messagesOf([result]).map((m) => m.text)).toEqual(["[document]\nsummarise this"]);
+    expect(result.kind === "messages" && result.unknownBlocks).toBeUndefined();
+  });
+
   test.each([
     ["isMeta", { isMeta: true }],
     ["isCompactSummary", { isCompactSummary: true, isVisibleInTranscriptOnly: true }],

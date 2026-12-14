@@ -249,13 +249,14 @@ function toolResultText(content: string | Block[] | null | undefined, unknownBlo
   return parts.join("\n");
 }
 
-/** Text and image blocks of one prompt become a single user message, in block order. */
+/** Text, image and document blocks of one prompt become a single user message, in block order. */
 function promptText(content: string | Block[], unknownBlocks: Set<string>): string {
   if (typeof content === "string") return content;
   const parts: string[] = [];
   for (const block of content) {
     if (block.type === "text") parts.push(readBlock(TextBlock, block).text);
     else if (block.type === "image") parts.push("[image]");
+    else if (block.type === "document") parts.push("[document]");
     else if (block.type !== "tool_result") unknownBlocks.add(block.type);
   }
   return parts.join("\n");
