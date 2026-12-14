@@ -11,11 +11,13 @@ The server provides four tools: `search_memory`, `get_session`, `list_sessions` 
 Keep the token in a file readable by you alone and read it when adding the server:
 
 ```sh
-claude mcp add --transport http retrospecticus http://<server>:7878/mcp \
+claude mcp add --scope user --transport http retrospecticus http://<server>:7878/mcp \
   --header "Authorization: Bearer $(cat ~/.config/retrospecticus/search-token)"
 ```
 
-The equivalent `.mcp.json` entry. Claude Code expands `${VAR}` in this file, so the token can stay in an environment variable:
+`--scope user` makes the server available to every session. Without it, `claude mcp add` uses local scope: only sessions started in the folder you ran it from get the server, and subfolders do not inherit it. The header is stored with the literal token in `~/.claude.json`.
+
+The equivalent `.mcp.json` entry, for one project. Claude Code expands `${VAR}` in this file, so the token can stay in an environment variable; that variable must be set where Claude Code starts, which a shell profile does not reach when it is started from a desktop app:
 
 ```json
 {
@@ -35,17 +37,19 @@ Do not commit a file that contains the literal token.
 
 ## Codex CLI
 
-In `~/.codex/config.toml`, with the token in an environment variable:
+In `~/.codex/config.toml`, with the token in the header itself:
 
 ```toml
 [mcp_servers.retrospecticus]
 url = "http://<server>:7878/mcp"
-bearer_token_env_var = "RETROSPECTICUS_TOKEN"
+http_headers = { "Authorization" = "Bearer <token>" }
 ```
 
 ```sh
-export RETROSPECTICUS_TOKEN="$(cat ~/.config/retrospecticus/search-token)"
+chmod 600 ~/.codex/config.toml
 ```
+
+The file then holds a secret, so keep it readable by you alone. Codex can instead read the token from an environment variable (`bearer_token_env_var = "RETROSPECTICUS_TOKEN"`), but only if the variable is set in the environment Codex starts from. An `export` in `~/.bashrc` reaches Codex started from a terminal, not Codex started by a desktop app or editor, where the server then fails with "Environment variable RETROSPECTICUS_TOKEN ... is not set".
 
 ## Telling the agent when to recall
 
