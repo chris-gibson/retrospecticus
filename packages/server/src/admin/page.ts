@@ -390,7 +390,9 @@ async function loadDrift() {
         el("span", { className: "badge" }, e.source)),
       el("div", { className: "row-meta" }, ["version " + (e.harness_version || "unknown"), "seen " + num(e.count) + " times",
         "last " + ago(e.last_seen)].join(" \u00b7 ")),
-      e.detail ? el("div", { className: "row-meta" }, e.detail) : null),
+      e.detail ? el("div", { className: "row-meta" }, e.detail) : null,
+      e.looks_like_bookkeeping ? el("div", { className: "row-meta" },
+        "Looks like bookkeeping: its sample has no text fields and only short values such as IDs, names and flags, so ignoring it is probably safe.") : null),
     el("div", { className: "inline" },
       e.ignorable ? el("button", { onclick: () => ignoreType(e) }, "Ignore this type") : null,
       el("button", { onclick: () => ackDrift(e) }, "Acknowledge")))));
@@ -418,8 +420,9 @@ async function ignoreType(event) {
   if (!confirm("Treat " + type + " as bookkeeping and stop indexing it? Lines already quarantined will be reparsed.")) return;
   try {
     const res = await api("drift/" + event.id + "/ignore", {});
-    say("drift-msg", "Ignoring " + res.type + ". Reparsed " + num(res.reparsed.lines) + " lines (" + num(res.reparsed.messages) +
-      " messages); " + num(res.reparsed.quarantined) + " still quarantined.", "ok");
+    say("drift-msg", "Ignoring " + res.type + ". Closed " + num(res.closed) + (res.closed === 1 ? " event" : " events") +
+      " and reparsed " + num(res.reparsed.lines) + " lines (" + num(res.reparsed.messages) + " messages); " +
+      num(res.reparsed.quarantined) + " still quarantined.", "ok");
     loadDrift();
   } catch (err) { report("drift-msg", err); }
 }

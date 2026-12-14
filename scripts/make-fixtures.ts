@@ -301,6 +301,7 @@ function build(source: Source, files: SourceFile[]): Builder {
   const oldest = versions[0]!;
   const newest = versions[versions.length - 1]!;
 
+  const covered = new Set<Role>();
   for (const version of new Set([oldest, newest])) {
     const here = files.filter((f) => f.version === version);
     for (const role of ["subagent", "spawned", "guardian"] as const) {
@@ -308,9 +309,26 @@ function build(source: Source, files: SourceFile[]): Builder {
       if (pair === undefined) continue;
       builder.addSession(pair[1], version);
       builder.addSession(pair[0], version);
+      covered.add(role);
     }
     const plain = smallest(builder, here.filter((f) => f.role === "main" && builder.userMessages(f) > 0));
     if (plain !== undefined) builder.addSession(plain, version);
+  }
+
+  // A session kind the oldest and newest versions both lack would otherwise vanish from the fixtures, so take it from the newest version that has one.
+  // Spawned threads that copied their parent's history are preferred, because skipping that copy is what the parser has to get right.
+  const copiedHistory = (f: SourceFile) => f.lines.filter((l) => l.includes('"type":"session_meta"')).length > 1;
+  for (const role of ["subagent", "spawned", "guardian"] as const) {
+    if (covered.has(role)) continue;
+    const ofRole = files.filter((f) => f.role === role);
+    const preferred = role === "spawned" && ofRole.some(copiedHistory) ? ofRole.filter(copiedHistory) : ofRole;
+    for (const version of [...versions].reverse()) {
+      const pair = smallestPair(builder, preferred.filter((f) => f.version === version), files);
+      if (pair === undefined) continue;
+      builder.addSession(pair[1], version);
+      builder.addSession(pair[0], version);
+      break;
+    }
   }
 
   const coverage = collectCoverage(source, files, oldest, newest);

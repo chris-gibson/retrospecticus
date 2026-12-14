@@ -777,15 +777,14 @@ function agentSnippets(token) {
       "(umask 077; echo '" + token + "' > " + tokenFile + ")",
     ].join("\\n"), "This is the only time the token is shown."),
     snippet("2. Claude Code", [
-      "claude mcp add --transport http retrospecticus " + mcp + " \\\\",
+      "claude mcp add --scope user --transport http retrospecticus " + mcp + " \\\\",
       "  --header \\"Authorization: Bearer $(cat " + tokenFile + ")\\"",
-    ].join("\\n")),
+    ].join("\\n"), "--scope user makes it available in every folder; without it, only sessions started in the current folder get it."),
     snippet("3. Codex: ~/.codex/config.toml", [
       "[mcp_servers.retrospecticus]",
       "url = \\"" + mcp + "\\"",
-      "bearer_token_env_var = \\"RETROSPECTICUS_TOKEN\\"",
-    ].join("\\n"), "And in your shell profile:"),
-    snippet("Codex: shell profile", "export RETROSPECTICUS_TOKEN=\\"$(cat " + tokenFile + ")\\""),
+      "http_headers = { \\"Authorization\\" = \\"Bearer " + token + "\\" }",
+    ].join("\\n"), "The header holds the token itself, so Codex finds it even when started from a desktop app that never reads your shell profile. The file now holds a secret: chmod 600 ~/.codex/config.toml."),
     snippet("4. Tell the agent when to recall (CLAUDE.md or AGENTS.md)", [
       "## Memory",
       "",

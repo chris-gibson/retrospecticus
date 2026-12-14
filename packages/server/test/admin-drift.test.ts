@@ -94,9 +94,35 @@ describe("drift admin API", () => {
     const byType = Object.fromEntries(events.filter((e) => e.severity === "breaking").map((e) => [e.discriminator, e]));
     expect(byType["hologram"]).toMatchObject({ source: "claude-code", count: 2, status: "open", ignorable: true, harness_version: "2.1.325" });
     expect(byType["user"].ignorable).toBe(false);
+    expect(byType["hologram"].looks_like_bookkeeping).toBe(false);
+    expect(byType["user"].looks_like_bookkeeping).toBe(false);
   });
 
-  test("ignore updates the config, reparses that fingerprint only and acks the event", async () => {
+  test("hints that an unknown type holding only IDs and flags looks like bookkeeping", async () => {
+    const ledger = { type: "ledger-entries", sessionId: "s-1", entries: [{ response_id: "msg_01", listed: true }] };
+    archive(h.db, h.rawDir, { source: "claude-code", path: "p/t.jsonl" }, jsonl([user, ledger]));
+    index();
+    const { events } = await listing();
+    expect(events.find((e) => e.discriminator === "ledger-entries")).toMatchObject({ ignorable: true, looks_like_bookkeeping: true });
+  });
+
+  test("ignoring one event of a type closes the type's other shapes too and reparses only their lines", async () => {
+    const reshaped = { type: "hologram", sessionId: "s-1", body: "b3", layer: 2 };
+    archive(h.db, h.rawDir, { source: "claude-code", path: "p/u.jsonl" }, jsonl([user, reshaped]));
+    index();
+    const holograms = (await listing()).events.filter((e) => e.discriminator === "hologram");
+    expect(holograms).toHaveLength(2);
+
+    const res = await adminPost(app, `/admin/api/drift/${holograms[0]!.id}/ignore`, cookie);
+    expect(res.status).toBe(200);
+    const body = (await res.json()) as any;
+    expect(body.closed).toBe(2);
+    expect(body.reparsed).toEqual({ lines: 3, messages: 0, quarantined: 1 });
+    expect((await listing()).events.filter((e) => e.discriminator === "hologram")).toEqual([]);
+    expect(listQuarantine(h.db).map((q) => q.reason)).toEqual(["validation"]);
+  });
+
+  test("ignore updates the config, reparses that type's lines only and acks the event", async () => {
     const { events } = await listing();
     const holo = events.find((e) => e.discriminator === "hologram")!;
     expect(listQuarantine(h.db)).toHaveLength(3);
@@ -105,6 +131,7 @@ describe("drift admin API", () => {
     expect(res.status).toBe(200);
     const body = (await res.json()) as any;
     expect(body.ok).toBe(true);
+    expect(body.closed).toBe(1);
     expect(body.reparsed).toEqual({ lines: 2, messages: 0, quarantined: 1 });
     expect(store.current().drift.ignore_types["claude-code"]).toEqual(["hologram"]);
     expect(listQuarantine(h.db).map((q) => q.reason)).toEqual(["validation"]);
