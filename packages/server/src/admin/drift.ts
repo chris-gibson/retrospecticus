@@ -6,6 +6,7 @@ import { ConfigError, rawDir, type ServerConfigInput } from "../config.ts";
 import { ConfigConflictError, type ConfigStore, type ConfigView } from "../config-store.ts";
 import { ackDriftEvent, getDriftEvent, listOpenDriftEvents, type DriftEventRow } from "../db/drift.ts";
 import type { Db } from "../db/index.ts";
+import { looksLikeBookkeeping } from "../drift/bookkeeping-hint.ts";
 import { baseDiscriminator } from "../drift/fingerprint.ts";
 import { reparseQuarantined } from "../indexer/reparse.ts";
 import { parsers as defaultParsers } from "../parsers/index.ts";
@@ -63,19 +64,23 @@ export function registerDriftRoutes(app: Hono<AppEnv>, deps: DriftRouteDeps): vo
 
   app.get(API, (c) =>
     c.json({
-      events: listOpenDriftEvents(db).map((e) => ({
-        id: e.id,
-        severity: e.severity,
-        source: e.source,
-        discriminator: e.discriminator,
-        harness_version: e.harness_version,
-        count: e.count,
-        first_seen: e.first_seen,
-        last_seen: e.last_seen,
-        detail: e.detail,
-        status: e.status,
-        ignorable: ignorableType(db, e) !== null,
-      })),
+      events: listOpenDriftEvents(db).map((e) => {
+        const ignorable = ignorableType(db, e) !== null;
+        return {
+          id: e.id,
+          severity: e.severity,
+          source: e.source,
+          discriminator: e.discriminator,
+          harness_version: e.harness_version,
+          count: e.count,
+          first_seen: e.first_seen,
+          last_seen: e.last_seen,
+          detail: e.detail,
+          status: e.status,
+          ignorable,
+          looks_like_bookkeeping: ignorable && looksLikeBookkeeping(e.sample),
+        };
+      }),
       ignore_types: view.current().drift.ignore_types,
     }),
   );
@@ -115,13 +120,18 @@ export function registerDriftRoutes(app: Hono<AppEnv>, deps: DriftRouteDeps): vo
       const f = failure(err);
       return c.json(f.body, f.status);
     }
+    // A type shows up as one event per record shape, so the decision covers every open event of that type, not only the one clicked.
+    const covered = listOpenDriftEvents(db).filter((e) => e.source === event.source && ignorableType(db, e) === type);
+    if (!covered.some((e) => e.id === event.id)) covered.push(event);
     const w = wiring();
-    const summary = reparseQuarantined(db, rawDir(view.current()), w.parsers, w.observers, { fingerprint: event.fingerprint });
-    ackDriftEvent(db, event.id);
+    const fingerprints = new Set(covered.map((e) => e.fingerprint));
+    const summary = reparseQuarantined(db, rawDir(view.current()), w.parsers, w.observers, { fingerprints });
+    for (const e of covered) ackDriftEvent(db, e.id);
     for (const topic of ["drift", "settings", "stats"] as const) events.publish(topic);
     return c.json({
       ok: true,
       type,
+      closed: covered.length,
       reparsed: { lines: summary.lines, messages: summary.messages, quarantined: summary.quarantined },
     });
   });

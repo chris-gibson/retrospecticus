@@ -1,7 +1,7 @@
 import { afterAll, beforeAll, expect, test } from "bun:test";
 import { appendFileSync, cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { dirname, join } from "node:path";
+import { basename, dirname, join } from "node:path";
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { StreamableHTTPClientTransport } from "@modelcontextprotocol/sdk/client/streamableHttp.js";
 import type { CallToolResult } from "@modelcontextprotocol/sdk/types.js";
@@ -17,7 +17,19 @@ import { RECALLED_OPEN } from "../packages/server/src/search/format.ts";
 
 const MACHINE = "e2e-box";
 const FIXTURES = join(import.meta.dir, "../fixtures");
-const CLAUDE_FIXTURE_SESSION = "claude-code/2.1.325/00000000-0000-4000-8000-00000000018f";
+interface ManifestEntry {
+  source: string;
+  version: string;
+  path: string;
+  role: string;
+}
+const MANIFEST = JSON.parse(readFileSync(join(FIXTURES, "manifest.json"), "utf8")) as ManifestEntry[];
+// Looked up rather than named, so regenerating the fixtures for a new client version does not break this test.
+const CLAUDE_SUBAGENT = MANIFEST.find((m) => m.source === "claude-code" && m.role === "subagent")!.path;
+const CLAUDE_FIXTURE_SESSION = CLAUDE_SUBAGENT.slice(0, CLAUDE_SUBAGENT.indexOf("/subagents/"));
+const CLAUDE_FIXTURE_ID = basename(CLAUDE_FIXTURE_SESSION);
+const CLAUDE_SUBAGENT_FILE = basename(CLAUDE_SUBAGENT);
+const CLAUDE_TEMPLATE = MANIFEST.find((m) => m.source === "claude-code" && m.role === "main" && m.path !== `${CLAUDE_FIXTURE_SESSION}.jsonl`)!.path;
 const CODEX_FIXTURE = "codex/0.153.4/rollout-2001-01-10T00-00-00-00000000-0000-4000-8000-000000000081.jsonl";
 const CODEX_DEST = "2001/01/10/rollout-2001-01-10T00-00-00-00000000-0000-4000-8000-000000000081.jsonl";
 const PROJECT_DIR = "-home-e2e-code-zeppelin";
@@ -47,7 +59,7 @@ function copyFile(from: string, to: string): void {
 
 /** Builds the synthetic session from real fixture records so every field the parser requires is present. */
 function buildSynthetic(): string {
-  const lines = readLines(join(FIXTURES, "claude-code/2.1.325/00000000-0000-4000-8000-0000000002d0.jsonl")).map(
+  const lines = readLines(join(FIXTURES, CLAUDE_TEMPLATE)).map(
     (line) => JSON.parse(line) as Record<string, any>,
   );
   const userTemplate = lines.find((r) => r.type === "user" && typeof r.message?.content === "string");
@@ -146,12 +158,9 @@ beforeAll(async () => {
     { log: { info: () => {}, warn: () => {}, error: () => {} } },
   );
 
-  const fixtureDest = `${PROJECT_DIR}/00000000-0000-4000-8000-00000000018f`;
+  const fixtureDest = `${PROJECT_DIR}/${CLAUDE_FIXTURE_ID}`;
   copyFile(join(FIXTURES, `${CLAUDE_FIXTURE_SESSION}.jsonl`), join(claudeRoot, `${fixtureDest}.jsonl`));
-  copyFile(
-    join(FIXTURES, `${CLAUDE_FIXTURE_SESSION}/subagents/agent-fake000565.jsonl`),
-    join(claudeRoot, fixtureDest, "subagents", "agent-fake000565.jsonl"),
-  );
+  copyFile(join(FIXTURES, CLAUDE_SUBAGENT), join(claudeRoot, fixtureDest, "subagents", CLAUDE_SUBAGENT_FILE));
   copyFile(join(FIXTURES, CODEX_FIXTURE), join(codexRoot, CODEX_DEST));
   synthPath = join(claudeRoot, SYNTH_REL);
   writeFileSync(synthPath, buildSynthetic());
@@ -180,7 +189,7 @@ test("collected sessions are archived, indexed and recalled over MCP", async () 
   expect(files.some((f) => f.path.includes("/subagents/"))).toBe(true);
   const localFiles: [string, string, string][] = [
     ["claude-code", SYNTH_REL, synthPath],
-    ["claude-code", `${PROJECT_DIR}/00000000-0000-4000-8000-00000000018f.jsonl`, join(claudeRoot, PROJECT_DIR, "00000000-0000-4000-8000-00000000018f.jsonl")],
+    ["claude-code", `${PROJECT_DIR}/${CLAUDE_FIXTURE_ID}.jsonl`, join(claudeRoot, PROJECT_DIR, `${CLAUDE_FIXTURE_ID}.jsonl`)],
     ["codex", CODEX_DEST, join(codexRoot, CODEX_DEST)],
   ];
   for (const [source, rel, local] of localFiles) {

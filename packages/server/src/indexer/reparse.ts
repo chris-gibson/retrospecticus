@@ -19,11 +19,11 @@ export function reparseQuarantined(
   rawDir: string,
   parsers: ParserRegistry,
   observers: readonly LineObserver[],
-  filter: { fingerprint?: string } = {},
+  filter: { fingerprints?: ReadonlySet<string> } = {},
 ): ReparseSummary {
   const summary: ReparseSummary = { targets: 0, lines: 0, messages: 0, quarantined: 0 };
   for (const row of listQuarantine(db)) {
-    if (filter.fingerprint !== undefined && row.fingerprint !== filter.fingerprint) continue;
+    if (filter.fingerprints !== undefined && (row.fingerprint === null || !filter.fingerprints.has(row.fingerprint))) continue;
     const stats = reparseRange(db, rawDir, parsers, observers, row.file_id, row.byte_offset, row.byte_offset + row.byte_length + 1);
     summary.targets++;
     summary.lines += stats.lines;

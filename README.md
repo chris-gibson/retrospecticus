@@ -358,9 +358,21 @@ The raw archive is always complete, so a change in the Claude Code or Codex file
 
 Record families that never carry conversation, Claude Code's `system/*` records and Codex's `event_msg/*` records, are bookkeeping: a kind the parser has not seen before is skipped and reported as a new record type in the digest, not quarantined. Unknown top-level record types, records that fail validation and unknown content blocks stay breaking, because they can mean conversation is missing from search.
 
-**Ignoring a bookkeeping type.** If a breaking event is for a record type you can see is bookkeeping (from its sample in **Format drift** on the admin page, or `drift show`), choose **Ignore this type**. It adds the type to `drift.ignore_types`, reparses the lines quarantined for it and acknowledges the event, with no release. **Stop ignoring** removes it again.
+### Handling drift
 
-To recover from any other breaking change:
+New Claude Code and Codex versions add record types often, so expect a few drift events after the first import and after client updates. Each event names a record type, with its content blocks in brackets: `data-flow-records`, or `user[document,text]` for a prompt that held a document and text. One type can show up as several events, one per distinct shape of the record, and they are handled together.
+
+1. **Let the first import finish, then record the baseline.** When the sessions and messages on the **Stats** tab stop climbing, run `retrospecticus shapes learn` once. From then on, drift reports only shapes that are actually new.
+
+2. **Decide whether each event is bookkeeping or content.** Open **Format drift** on the admin page. An unknown record type whose stored sample has no text fields and only short values (IDs, names, flags) is marked *Looks like bookkeeping*. That is a hint from one sample, so check it with `retrospecticus drift show <id>`, which prints the scrubbed sample (every string replaced by its length). Bookkeeping records point at things, such as IDs, routes and status codes, and never hold what you or the agent wrote.
+
+3. **Ignore bookkeeping types.** Choose **Ignore this type** on any one of the type's events. It adds the type to `drift.ignore_types`, reparses every line quarantined for that type and closes all of the type's open events, with no release. New lines of the type are skipped from then on. **Stop ignoring** under **Ignored record types** undoes it.
+
+4. **Leave content gaps open.** An event for a type the parser already handles, such as `user[...]` or `assistant[...]` with an unknown content block, means part of a conversation is not searchable yet; the admin page offers no **Ignore this type** for it. Do not acknowledge it. The raw archive still holds every byte, so nothing is lost. Report it with the output of `drift show <id>`, which carries no transcript text, and after updating to a release that handles it, run `retrospecticus reparse --quarantined` and then `retrospecticus drift ack <id>`.
+
+### Fixing the parser
+
+For a content gap, or any other breaking change that is not bookkeeping:
 
 1. List open events and inspect one. `drift show` prints the scrubbed sample (string values replaced by their length) and a diff against the nearest known shape.
 

@@ -41,9 +41,12 @@ describe("fixture inventory", () => {
 
   test("covers the oldest and newest version of each source with the required session kinds", () => {
     for (const source of ["claude-code", "codex"] as const) {
-      const versions = new Set(manifest.filter((m) => m.source === source).map((m) => m.version));
-      expect(versions.size).toBe(2);
-      for (const version of versions) {
+      const versions = [...new Set(manifest.filter((m) => m.source === source).map((m) => m.version))].sort((a, b) =>
+        a.localeCompare(b, undefined, { numeric: true }),
+      );
+      // A version in between only appears to hold a session kind the oldest and newest both lack.
+      expect(versions.length).toBeGreaterThanOrEqual(2);
+      for (const version of [versions[0]!, versions[versions.length - 1]!]) {
         const roles = manifest.filter((m) => m.source === source && m.version === version).map((m) => m.role);
         expect(roles).toContain("coverage");
         expect(roles).toContain("main");
